@@ -3,7 +3,7 @@ import Parsers
 
 public extension CORSConfig.AllowedOrigin {
     static func pattern(
-        _ pattern: Prebuilt.CORSOriginPattern,
+        _ pattern: Prebuilt.HostPattern,
         schemes: Set<Prebuilt.Origin.Scheme> = [.https],
         port: Prebuilt.CORSOriginMatcher.PortRule = .any
     ) -> Self {
@@ -16,7 +16,7 @@ public extension CORSConfig.AllowedOrigin {
     }
 
     static func patterns(
-        _ patterns: [Prebuilt.CORSOriginPattern],
+        _ patterns: [Prebuilt.HostPattern],
         schemes: Set<Prebuilt.Origin.Scheme> = [.https],
         port: Prebuilt.CORSOriginMatcher.PortRule = .any
     ) -> Self {
