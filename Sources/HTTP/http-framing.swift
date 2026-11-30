@@ -167,6 +167,20 @@ public enum HTTPFraming {
         case chunked
         case closeDelimited
         case tunnel
+
+        /// A 1xx other than 101: no body, and the final response follows on the
+        /// same connection (RFC 9110 §15.2). Clients skip it.
+        case interim
+
+        /// 101: the connection leaves HTTP/1.1 after this head (RFC 9110 §15.2.2).
+        case switchingProtocols
+    }
+
+    /// How a request's content is delimited (RFC 9112 §6.3).
+    public enum RequestBody: Sendable, Hashable, Equatable {
+        case none
+        case contentLength(Int)
+        case chunked
     }
 
     public static let defaultContentPolicy = HTTPContentPolicy.default
@@ -357,8 +371,15 @@ public enum HTTPFraming {
         status: HTTPStatus,
         headers: HTTPHeaders
     ) throws -> Body {
+        if status.code == 101 {
+            return .switchingProtocols
+        }
+
+        if (100...199).contains(status.code) {
+            return .interim
+        }
+
         if requestMethod == .head
-            || (100...199).contains(status.code)
             || status.code == 204
             || status.code == 304 {
             return .none
@@ -406,6 +427,69 @@ public enum HTTPFraming {
         }
 
         return .closeDelimited
+    }
+
+    /// Request content framing (RFC 9112 §6.1, §6.3):
+    /// - `Transfer-Encoding` with `Content-Length`: `ambiguousMessageFraming` (400).
+    /// - `Transfer-Encoding` on HTTP/1.0: `invalidTransferEncoding` (400); 1.0 has no chunked.
+    /// - `chunked` not the final coding: `invalidTransferEncoding` (400); the length is undeterminable.
+    /// - Any coding besides `chunked`: `unsupportedTransferCoding` (501); none is implemented.
+    /// - `Content-Length`: digits only, one value, within `policy`.
+    /// - Neither: no content.
+    public static func requestBody(
+        headers: HTTPHeaders,
+        version: String,
+        policy: HTTPContentPolicy = defaultContentPolicy
+    ) throws -> RequestBody {
+        let transferCodings = try parseTransferCodings(
+            from: headers
+        )
+
+        let contentLengthValues = headers.values(
+            for: HTTPConstants.contentLengthHeader
+        )
+
+        if !transferCodings.isEmpty {
+            guard contentLengthValues.isEmpty else {
+                throw HTTPParsingError.ambiguousMessageFraming
+            }
+
+            let raw = headers.values(
+                for: HTTPConstants.transferEncodingHeader
+            )
+            .joined(
+                separator: ", "
+            )
+
+            guard version != HTTPConstants.httpVersion10,
+                  transferCodings.last?.name == "chunked"
+            else {
+                throw HTTPParsingError.invalidTransferEncoding(
+                    raw
+                )
+            }
+
+            guard transferCodings.count == 1 else {
+                throw HTTPParsingError.unsupportedTransferCoding(
+                    raw
+                )
+            }
+
+            return .chunked
+        }
+
+        guard let contentLength = try extractContentLength(
+            from: headers,
+            policy: policy
+        ) else {
+            return .none
+        }
+
+        return contentLength == 0
+            ? .none
+            : .contentLength(
+                contentLength
+            )
     }
 
     private struct TransferCoding {

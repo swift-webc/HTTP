@@ -9,6 +9,8 @@ public enum HTTPParsingError: Error, LocalizedError, Sendable, Equatable {
     case conflictingContentLength([Int])
     case ambiguousMessageFraming
     case invalidTransferEncoding(String)
+    case unsupportedTransferCoding(String)
+    case unexpectedContent(bytes: Int)
     case invalidChunkSize(String)
     case invalidChunkTerminator
     case incompleteChunkedBody
@@ -46,6 +48,12 @@ public enum HTTPParsingError: Error, LocalizedError, Sendable, Equatable {
 
         case .invalidTransferEncoding(let value):
             return "Invalid Transfer-Encoding: \(value)"
+
+        case .unsupportedTransferCoding(let value):
+            return "Transfer coding is not implemented: \(value)"
+
+        case .unexpectedContent(let bytes):
+            return "HTTP message carries \(bytes) bytes beyond its framed content"
 
         case .invalidChunkSize(let value):
             return "Invalid HTTP chunk size: \(value)"

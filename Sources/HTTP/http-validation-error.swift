@@ -16,6 +16,7 @@ public enum HTTPValidationError: Error, LocalizedError, Sendable, Equatable {
     case requestTargetTooLong(maximumBytes: Int)
     case ambiguousRequestTarget(String)
     case missingHost
+    case unsupportedExpectation(String)
 
     public var errorDescription: String? {
         switch self {
@@ -63,6 +64,9 @@ public enum HTTPValidationError: Error, LocalizedError, Sendable, Equatable {
 
         case .missingHost:
             return "HTTP/1.1 request requires a Host header"
+
+        case .unsupportedExpectation(let value):
+            return "HTTP expectation is not supported: \(value)"
         }
     }
 }

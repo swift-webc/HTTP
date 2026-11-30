@@ -61,34 +61,85 @@ public extension HTTPRequest {
             )
         }
 
-        /// Parses a complete request. The head must be UTF-8; the body is kept as bytes.
-        public func parse(
-            _ raw: Data
-        ) throws -> Parsed {
-            guard let separatorRange = raw.range(
+        /// Where a request head ends in `buffer`: the index past its blank line, or nil
+        /// while incomplete. One empty line before the request line is skipped
+        /// (RFC 9112 §2.2), so `start` may be past `buffer.startIndex`.
+        public static func headRange(
+            in buffer: Data
+        ) -> Range<Data.Index>? {
+            let start = leadingEmptyLineEnd(
+                in: buffer
+            )
+
+            guard let separator = buffer[start...].range(
                 of: Data(
                     HTTPConstants.crlfCrLf.utf8
                 )
             ) else {
+                return nil
+            }
+
+            return start..<separator.upperBound
+        }
+
+        /// Parses a complete request. The head must be UTF-8; the body is kept as bytes.
+        public func parse(
+            _ raw: Data
+        ) throws -> Parsed {
+            guard let headRange = Self.headRange(
+                in: raw
+            ) else {
                 throw HTTPParsingError.incompleteRequest
             }
 
-            guard separatorRange.lowerBound - raw.startIndex <= maximumHeaderBytes else {
+            let head = try parseHead(
+                raw[headRange]
+            )
+
+            return Parsed(
+                requestLineSource: head.requestLineSource,
+                requestLine: head.requestLine,
+                headerFields: head.headerFields,
+                bodyData: Data(
+                    raw[headRange.upperBound...]
+                )
+            )
+        }
+
+        /// Parses a request head: the request line and fields through the blank line
+        /// (as found by `headRange(in:)`). `bodyData` of the result is empty.
+        public func parseHead(
+            _ headData: Data
+        ) throws -> Parsed {
+            let terminator = Data(
+                HTTPConstants.crlfCrLf.utf8
+            )
+
+            var headData = headData[...]
+
+            if headData.count >= terminator.count,
+               headData.suffix(terminator.count).elementsEqual(terminator) {
+                headData = headData.dropLast(
+                    terminator.count
+                )
+            }
+
+            guard headData.count <= maximumHeaderBytes else {
                 throw HTTPParsingError.headerSectionTooLarge(
                     maximumBytes: maximumHeaderBytes
                 )
             }
 
             guard let head = String(
-                data: raw[raw.startIndex..<separatorRange.lowerBound],
+                data: Data(
+                    headData
+                ),
                 encoding: .utf8
             ) else {
                 throw HTTPParsingError.malformedHeaders
             }
 
-            let bodyData = Data(
-                raw[separatorRange.upperBound...]
-            )
+            let bodyData = Data()
 
             let headLines = head.components(
                 separatedBy: HTTPConstants.crlf
@@ -159,6 +210,21 @@ public extension HTTPRequest {
                 bodyData: bodyData
             )
         }
+
+        private static func leadingEmptyLineEnd(
+            in buffer: Data
+        ) -> Data.Index {
+            let start = buffer.startIndex
+
+            guard buffer.count >= 2,
+                  buffer[start] == 0x0D,
+                  buffer[start + 1] == 0x0A
+            else {
+                return start
+            }
+
+            return start + 2
+        }
     }
 
     init(
@@ -189,14 +255,6 @@ public extension HTTPRequest {
             policies: policies
         ).validate(
             parsed
-        )
-    }
-
-    static func extractContentLength(
-        from headerData: Data
-    ) -> Int? {
-        try? HTTPFraming.extractContentLength(
-            from: headerData
         )
     }
 }

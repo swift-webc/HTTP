@@ -5,6 +5,7 @@ enum HTTPFlowSuite: TestFlowRegistry {
 
     static let flows: [TestFlow] = [
         httpProtocolBaselineRegressionFlow,
+        httpProtocolHardeningRegressionFlow,
         httpRequestLineGrammarRegressionFlow,
         httpRequestTargetGrammarRegressionFlow,
         httpQueryParametersRegressionFlow,

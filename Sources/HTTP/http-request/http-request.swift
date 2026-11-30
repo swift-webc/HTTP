@@ -80,11 +80,26 @@ public struct HTTPRequest: Sendable {
         bodyData: Data,
         version: String = HTTPConstants.httpVersion
     ) {
-        self.method = method
-        self.requestTarget =
-            HTTPGrammar.RequestTarget.Output(
+        self.init(
+            method: method,
+            requestTarget: HTTPGrammar.RequestTarget.Output(
                 raw: path
-            )
+            ),
+            headers: headers,
+            bodyData: bodyData,
+            version: version
+        )
+    }
+
+    public init(
+        method: HTTPMethod,
+        requestTarget: HTTPGrammar.RequestTarget.Output,
+        headers: HTTPHeaders = HTTPHeaders(),
+        bodyData: Data,
+        version: String = HTTPConstants.httpVersion
+    ) {
+        self.method = method
+        self.requestTarget = requestTarget
         self.headers = headers
         self.bodyData = bodyData
         self.version = version
@@ -126,8 +141,10 @@ public struct HTTPRequest: Sendable {
     }
 
     /// Whether the client waits for `100 Continue` before sending the body.
+    /// Never for HTTP/1.0, which must not receive a 1xx (RFC 9110 §10.1.1).
     public var expectsContinue: Bool {
-        guard let expect = header(
+        guard version == HTTPConstants.httpVersion,
+              let expect = header(
             "Expect"
         ) else {
             return false

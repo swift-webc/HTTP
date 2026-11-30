@@ -346,66 +346,45 @@ extension HTTPFlowSuite {
             )
         }
 
-        Step("extract Content-Length from ordinary request headers") {
-            let headerData = Data(
-                httpRawMessage(
-                    headLines: [
-                        "POST / HTTP/1.1",
-                        "Host: localhost",
-                        "Content-Length: 27"
-                    ]
-                ).utf8
-            )
+        Step("request head declares Content-Length framing case-insensitively") {
+            for name in ["Content-Length", "content-length"] {
+                let head = try HTTPRequest.Validator().validateHead(
+                    try HTTPRequest.Parser().parse(
+                        httpRawMessage(
+                            headLines: [
+                                "POST / HTTP/1.1",
+                                "Host: localhost",
+                                "\(name): 27",
+                            ]
+                        )
+                    )
+                )
 
-            let contentLength = HTTPRequest.extractContentLength(
-                from: headerData
+                try Expect.equal(
+                    head.framing,
+                    .contentLength(
+                        27
+                    ),
+                    "request-parser.content-length.\(name)"
+                )
+            }
+        }
+
+        Step("request head without Content-Length has no content") {
+            let head = try HTTPRequest.Validator().validateHead(
+                try HTTPRequest.Parser().parse(
+                    httpRawMessage(
+                        headLines: [
+                            "GET / HTTP/1.1",
+                            "Host: localhost",
+                        ]
+                    )
+                )
             )
 
             try Expect.equal(
-                contentLength,
-                27,
-                "request-parser.content-length.normal"
-            )
-        }
-
-        Step("extract request Content-Length case-insensitively") {
-            let headerData = Data(
-                httpRawMessage(
-                    headLines: [
-                        "POST / HTTP/1.1",
-                        "Host: localhost",
-                        "content-length: 12"
-                    ]
-                ).utf8
-            )
-
-            let contentLength = HTTPRequest.extractContentLength(
-                from: headerData
-            )
-
-            try Expect.equal(
-                contentLength,
-                12,
-                "request-parser.content-length.lowercase"
-            )
-        }
-
-        Step("missing request Content-Length returns nil") {
-            let headerData = Data(
-                httpRawMessage(
-                    headLines: [
-                        "GET / HTTP/1.1",
-                        "Host: localhost"
-                    ]
-                ).utf8
-            )
-
-            let contentLength = HTTPRequest.extractContentLength(
-                from: headerData
-            )
-
-            try Expect.isNil(
-                contentLength,
+                head.framing,
+                .none,
                 "request-parser.content-length.missing"
             )
         }

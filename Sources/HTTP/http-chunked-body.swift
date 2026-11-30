@@ -342,78 +342,224 @@ public enum HTTPChunkedBody {
             return line
         }
 
+        /// `chunk-size [ chunk-ext ]` (RFC 9112 §7.1, §7.1.1):
+        /// `chunk-size = 1*HEXDIG` from the first byte of the line, then only
+        /// `*( BWS ";" BWS chunk-ext-name [ BWS "=" BWS chunk-ext-val ] )`.
+        /// Extensions are validated and ignored.
         private func parseChunkSize(
             _ line: Data
         ) throws -> Int {
-            guard let rawLine = String(
-                data: line,
-                encoding: .utf8
-            ) else {
-                throw HTTPParsingError.invalidChunkSize(
-                    "<non-UTF8>"
-                )
-            }
-
-            let sizeSource: String
-
-            if let semicolon = rawLine.firstIndex(
-                of: ";"
-            ) {
-                sizeSource = String(
-                    rawLine[..<semicolon]
-                )
-            } else {
-                sizeSource = rawLine
-            }
-
-            let digits = sizeSource.trimmingCharacters(
-                in: .whitespaces
+            let bytes = [UInt8](
+                line
             )
 
-            guard !digits.isEmpty else {
-                throw HTTPParsingError.invalidChunkSize(
-                    rawLine
+            func failure() -> HTTPParsingError {
+                .invalidChunkSize(
+                    String(
+                        decoding: bytes,
+                        as: UTF8.self
+                    )
                 )
             }
 
+            var index = 0
             var value = 0
 
-            for byte in digits.utf8 {
-                let digit: Int
-
-                switch byte {
-                case 48...57:
-                    digit = Int(
-                        byte - 48
-                    )
-
-                case 65...70:
-                    digit = Int(
-                        byte - 65
-                    ) + 10
-
-                case 97...102:
-                    digit = Int(
-                        byte - 97
-                    ) + 10
-
-                default:
-                    throw HTTPParsingError.invalidChunkSize(
-                        rawLine
-                    )
-                }
-
-                guard value <= (Int.max - digit) / 16 else {
-                    throw HTTPParsingError.invalidChunkSize(
-                        rawLine
-                    )
+            while index < bytes.count,
+                  let digit = Self.hexValue(
+                    bytes[index]
+                  ) {
+                guard index < 16 else {
+                    throw failure()
                 }
 
                 value =
-                    (value * 16) + digit
+                    (value << 4) | digit
+
+                index += 1
             }
 
+            guard index > 0,
+                  value >= 0
+            else {
+                throw failure()
+            }
+
+            try Self.validateExtensions(
+                bytes,
+                from: index,
+                failure: failure
+            )
+
             return value
+        }
+
+        private static func hexValue(
+            _ byte: UInt8
+        ) -> Int? {
+            switch byte {
+            case 48...57:
+                return Int(
+                    byte - 48
+                )
+
+            case 65...70:
+                return Int(
+                    byte - 65
+                ) + 10
+
+            case 97...102:
+                return Int(
+                    byte - 97
+                ) + 10
+
+            default:
+                return nil
+            }
+        }
+
+        private static func validateExtensions(
+            _ bytes: [UInt8],
+            from start: Int,
+            failure: () -> HTTPParsingError
+        ) throws {
+            var index = start
+
+            func skipWhitespace() {
+                while index < bytes.count,
+                      bytes[index] == 0x20 || bytes[index] == 0x09 {
+                    index += 1
+                }
+            }
+
+            func token() throws {
+                let tokenStart = index
+
+                while index < bytes.count,
+                      isTokenByte(
+                        bytes[index]
+                      ) {
+                    index += 1
+                }
+
+                guard index > tokenStart else {
+                    throw failure()
+                }
+            }
+
+            func quotedString() throws {
+                index += 1
+
+                while index < bytes.count {
+                    let byte = bytes[index]
+
+                    switch byte {
+                    case 0x22:
+                        index += 1
+                        return
+
+                    case 0x5C:
+                        guard index + 1 < bytes.count,
+                              isQuotedPairByte(
+                                bytes[index + 1]
+                              )
+                        else {
+                            throw failure()
+                        }
+
+                        index += 2
+
+                    default:
+                        guard isQuotedTextByte(
+                            byte
+                        ) else {
+                            throw failure()
+                        }
+
+                        index += 1
+                    }
+                }
+
+                throw failure()
+            }
+
+            // Each pass reads `BWS ";" BWS name [ BWS "=" BWS value ]`; the line ends
+            // only directly after the size or an extension, never after whitespace.
+            while index < bytes.count {
+                skipWhitespace()
+
+                guard index < bytes.count,
+                      bytes[index] == 0x3B
+                else {
+                    throw failure()
+                }
+
+                index += 1
+
+                skipWhitespace()
+                try token()
+                skipWhitespace()
+
+                guard index < bytes.count,
+                      bytes[index] == 0x3D
+                else {
+                    continue
+                }
+
+                index += 1
+
+                skipWhitespace()
+
+                if index < bytes.count,
+                   bytes[index] == 0x22 {
+                    try quotedString()
+                } else {
+                    try token()
+                }
+            }
+        }
+
+        private static func isTokenByte(
+            _ byte: UInt8
+        ) -> Bool {
+            switch byte {
+            case 0x30...0x39,
+                 0x41...0x5A,
+                 0x61...0x7A:
+                return true
+
+            case UInt8(ascii: "!"), UInt8(ascii: "#"), UInt8(ascii: "$"),
+                 UInt8(ascii: "%"), UInt8(ascii: "&"), UInt8(ascii: "'"),
+                 UInt8(ascii: "*"), UInt8(ascii: "+"), UInt8(ascii: "-"),
+                 UInt8(ascii: "."), UInt8(ascii: "^"), UInt8(ascii: "_"),
+                 UInt8(ascii: "`"), UInt8(ascii: "|"), UInt8(ascii: "~"):
+                return true
+
+            default:
+                return false
+            }
+        }
+
+        /// `qdtext = HTAB / SP / %x21 / %x23-5B / %x5D-7E / obs-text`
+        private static func isQuotedTextByte(
+            _ byte: UInt8
+        ) -> Bool {
+            byte == 0x09
+                || byte == 0x20
+                || byte == 0x21
+                || (0x23...0x5B).contains(byte)
+                || (0x5D...0x7E).contains(byte)
+                || byte >= 0x80
+        }
+
+        /// `quoted-pair = "\" ( HTAB / SP / VCHAR / obs-text )`
+        private static func isQuotedPairByte(
+            _ byte: UInt8
+        ) -> Bool {
+            byte == 0x09
+                || byte == 0x20
+                || (0x21...0x7E).contains(byte)
+                || byte >= 0x80
         }
     }
 }

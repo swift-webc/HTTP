@@ -5,7 +5,6 @@ public struct HTTPHeaderPolicy: Sendable, Hashable, Equatable {
     public let maximumHeaderLineBytes: Int
     public let maximumHeaderCount: Int
     public let singletonHeaderNames: Set<String>
-    public let rejectTransferEncoding: Bool
 
     /// Reject HTTP/1.1 requests without a Host header (RFC 9112 §3.2).
     public let requireHost: Bool
@@ -14,9 +13,8 @@ public struct HTTPHeaderPolicy: Sendable, Hashable, Equatable {
         maximumHeaderBytes: Int = 32.kib,
         maximumHeaderLineBytes: Int = 8.kib,
         maximumHeaderCount: Int = 100,
-        singletonHeaderNames: Set<String> = [],
-        rejectTransferEncoding: Bool = false,
-        requireHost: Bool = false
+        singletonHeaderNames: Set<String> = Self.requestSingletonHeaderNames,
+        requireHost: Bool = true
     ) {
         self.maximumHeaderBytes = max(
             0,
@@ -35,12 +33,29 @@ public struct HTTPHeaderPolicy: Sendable, Hashable, Equatable {
                 $0.lowercased()
             }
         )
-        self.rejectTransferEncoding = rejectTransferEncoding
         self.requireHost = requireHost
     }
 }
 
 extension HTTPHeaderPolicy {
+    /// Request fields that must appear at most once: framing, routing, authority and
+    /// client-address fields, where a second value would be read differently by
+    /// different hops.
+    public static let requestSingletonHeaderNames: Set<String> = [
+        "host",
+        "authorization",
+        "content-length",
+        "transfer-encoding",
+        "content-type",
+        "expect",
+        "origin",
+        "x-forwarded-for",
+        "x-real-ip",
+        "forwarded",
+        "access-control-request-method",
+        "access-control-request-headers",
+    ]
+
     public static var request: RequestAPI {
         .init()
     }
@@ -54,7 +69,7 @@ extension HTTPHeaderPolicy {
         maximumHeaderLineBytes: 64.kib,
         maximumHeaderCount: 1_000,
         singletonHeaderNames: [],
-        rejectTransferEncoding: false
+        requireHost: false
     )
 
     public static var `default`: Self {
@@ -69,20 +84,7 @@ extension HTTPHeaderPolicy {
                 maximumHeaderBytes: 32.kib,
                 maximumHeaderLineBytes: 8.kib,
                 maximumHeaderCount: 100,
-                singletonHeaderNames: [
-                    "host",
-                    "authorization",
-                    "content-length",
-                    "transfer-encoding",
-                    "content-type",
-                    "origin",
-                    "x-forwarded-for",
-                    "x-real-ip",
-                    "forwarded",
-                    "access-control-request-method",
-                    "access-control-request-headers",
-                ],
-                rejectTransferEncoding: true,
+                singletonHeaderNames: HTTPHeaderPolicy.requestSingletonHeaderNames,
                 requireHost: true
             )
         }
@@ -97,7 +99,7 @@ extension HTTPHeaderPolicy {
                 singletonHeaderNames: [
                     "content-length",
                 ],
-                rejectTransferEncoding: false
+                requireHost: false
             )
         }
     }
