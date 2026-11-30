@@ -474,6 +474,28 @@ extension HTTPFlowSuite {
             )
         }
 
+        Step("HTTP dates use IMF-fixdate in GMT") {
+            try Expect.equal(
+                HTTPDate.imfFixdate(
+                    Date(
+                        timeIntervalSince1970: 784_111_777
+                    )
+                ),
+                "Sun, 06 Nov 1994 08:49:37 GMT",
+                "hardening.date.rfc-example"
+            )
+
+            try Expect.equal(
+                HTTPDate.imfFixdate(
+                    Date(
+                        timeIntervalSince1970: 1_798_761_600.9
+                    )
+                ),
+                "Fri, 01 Jan 2027 00:00:00 GMT",
+                "hardening.date.truncates"
+            )
+        }
+
         Step("a hand-built header policy keeps the request protections") {
             let policy = HTTPHeaderPolicy(
                 maximumHeaderBytes: 64.kib

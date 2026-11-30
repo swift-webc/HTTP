@@ -112,6 +112,12 @@ public enum HTTPChunkedBody {
             return events
         }
 
+        /// Bytes the decoder holds: undecoded wire bytes plus the decoded body so far.
+        /// A server accounts these against its memory budget while a body arrives.
+        public var retainedByteCount: Int {
+            buffer.count + decoded.count
+        }
+
         public func finish() throws -> Output {
             guard case .complete(let output) = state else {
                 throw HTTPParsingError.incompleteChunkedBody
