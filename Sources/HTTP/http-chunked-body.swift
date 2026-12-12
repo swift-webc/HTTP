@@ -44,7 +44,13 @@ public enum HTTPChunkedBody {
         }
 
         private var state: State = .size
+
+        /// Received wire bytes; those before `consumed` are decoded already. The
+        /// prefix is removed once per `receive` call, not once per line and chunk, so
+        /// many small chunks in one segment cost one compaction instead of a memmove
+        /// of the rest of the buffer each.
         private var buffer = Data()
+        private var consumed = 0
         private var decoded = Data()
         private var trailers = HTTPHeaders()
         private var trailerBytes = 0
@@ -115,7 +121,7 @@ public enum HTTPChunkedBody {
         /// Bytes the decoder holds: undecoded wire bytes plus the decoded body so far.
         /// A server accounts these against its memory budget while a body arrives.
         public var retainedByteCount: Int {
-            buffer.count + decoded.count
+            buffer.count - consumed + decoded.count
         }
 
         public func finish() throws -> Output {
@@ -129,6 +135,10 @@ public enum HTTPChunkedBody {
         private mutating func process(
             onEvent: ((StreamEvent) -> Void)? = nil
         ) throws -> Progress {
+            defer {
+                compact()
+            }
+
             while true {
                 switch state {
                 case .size:
@@ -179,12 +189,15 @@ public enum HTTPChunkedBody {
                     let needed =
                         size + 2
 
-                    guard buffer.count >= needed else {
+                    guard buffer.count - consumed >= needed else {
                         return .incomplete
                     }
 
+                    let dataStart =
+                        buffer.startIndex + consumed
+
                     let dataEnd =
-                        buffer.startIndex + size
+                        dataStart + size
 
                     let terminatorEnd =
                         dataEnd + 2
@@ -196,7 +209,7 @@ public enum HTTPChunkedBody {
                     }
 
                     let chunk = buffer.subdata(
-                        in: buffer.startIndex..<dataEnd
+                        in: dataStart..<dataEnd
                     )
 
                     decoded.append(
@@ -209,9 +222,8 @@ public enum HTTPChunkedBody {
                         )
                     )
 
-                    buffer.removeSubrange(
-                        buffer.startIndex..<terminatorEnd
-                    )
+                    consumed =
+                        terminatorEnd - buffer.startIndex
 
                     state = .size
 
@@ -241,16 +253,20 @@ public enum HTTPChunkedBody {
                     }
 
                     if line.isEmpty {
+                        let remainder = Data(
+                            buffer[(buffer.startIndex + consumed)...]
+                        )
+
                         let output = Output(
                             body: decoded,
                             trailers: trailers,
-                            remainder: buffer
+                            remainder: remainder
                         )
 
                         onEvent?(
                             .complete(
                                 trailers: trailers,
-                                remainder: buffer
+                                remainder: remainder
                             )
                         )
 
@@ -317,10 +333,14 @@ public enum HTTPChunkedBody {
                 HTTPConstants.crlf.utf8
             )
 
+            let start =
+                buffer.startIndex + consumed
+
             guard let range = buffer.range(
-                of: marker
+                of: marker,
+                in: start..<buffer.endIndex
             ) else {
-                guard buffer.count <= maximumBytes else {
+                guard buffer.count - consumed <= maximumBytes else {
                     throw HTTPParsingError.headerLineTooLarge(
                         name: nil,
                         maximumBytes: maximumBytes
@@ -331,7 +351,7 @@ public enum HTTPChunkedBody {
             }
 
             let line = buffer.subdata(
-                in: buffer.startIndex..<range.lowerBound
+                in: start..<range.lowerBound
             )
 
             guard line.count <= maximumBytes else {
@@ -341,11 +361,29 @@ public enum HTTPChunkedBody {
                 )
             }
 
-            buffer.removeSubrange(
-                buffer.startIndex..<range.upperBound
-            )
+            consumed =
+                range.upperBound - buffer.startIndex
 
             return line
+        }
+
+        /// Drops the decoded prefix: one move of the undecoded rest per call.
+        private mutating func compact() {
+            guard consumed > 0 else {
+                return
+            }
+
+            if consumed >= buffer.count {
+                buffer.removeAll(
+                    keepingCapacity: true
+                )
+            } else {
+                buffer.removeSubrange(
+                    buffer.startIndex..<(buffer.startIndex + consumed)
+                )
+            }
+
+            consumed = 0
         }
 
         /// `chunk-size [ chunk-ext ]` (RFC 9112 §7.1, §7.1.1):

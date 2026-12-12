@@ -25,6 +25,7 @@ enum HTTPFlowSuite: TestFlowRegistry {
         httpFramingRegressionFlow,
         httpClientIPRegressionFlow,
         httpMethodStatusRegressionFlow,
-        httpQueryMethodSemanticsRegressionFlow
+        httpQueryMethodSemanticsRegressionFlow,
+        httpSecurityScanRegressionFlow
     ]
 }

@@ -26,16 +26,16 @@ public enum HTTPParsingError: Error, LocalizedError, Sendable, Equatable {
     public var errorDescription: String? {
         switch self {
         case .invalidRequestLine(let line):
-            return "Invalid request line: \(line)"
+            return "Invalid request line: \(line.debugDescription)"
 
         case .invalidStatusLine(let line):
-            return "Invalid status line: \(line)"
+            return "Invalid status line: \(line.debugDescription)"
 
         case .malformedHeaders:
             return "Headers are malformed"
 
         case .invalidContentLength(let value):
-            return "Invalid Content-Length: \(value)"
+            return "Invalid Content-Length: \(value.debugDescription)"
 
         case .contentLengthTooLarge(let value, let maximumBytes):
             return "Content-Length exceeds configured maximum: \(value) > \(maximumBytes)"
@@ -47,16 +47,16 @@ public enum HTTPParsingError: Error, LocalizedError, Sendable, Equatable {
             return "HTTP message contains both Transfer-Encoding and Content-Length"
 
         case .invalidTransferEncoding(let value):
-            return "Invalid Transfer-Encoding: \(value)"
+            return "Invalid Transfer-Encoding: \(value.debugDescription)"
 
         case .unsupportedTransferCoding(let value):
-            return "Transfer coding is not implemented: \(value)"
+            return "Transfer coding is not implemented: \(value.debugDescription)"
 
         case .unexpectedContent(let bytes):
             return "HTTP message carries \(bytes) bytes beyond its framed content"
 
         case .invalidChunkSize(let value):
-            return "Invalid HTTP chunk size: \(value)"
+            return "Invalid HTTP chunk size: \(value.debugDescription)"
 
         case .invalidChunkTerminator:
             return "HTTP chunk data is not followed by CRLF"

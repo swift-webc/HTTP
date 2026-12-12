@@ -89,16 +89,19 @@ public struct HTTPRequestTargetPolicy: Sendable, Hashable, Equatable {
             || lowercased.contains("%5c")
     }
 
+    /// Splits on the byte `/`, not on `Character`s: a `/` followed by a combining mark
+    /// is one grapheme cluster, so splitting characters let `/a/../\u{301}b` hide a
+    /// byte-level `..` segment. Each segment is compared after decoding `%2e`.
     private func containsDotSegment(
         _ path: String
     ) -> Bool {
-        path
+        path.utf8
             .split(
-                separator: "/",
+                separator: UInt8(ascii: "/"),
                 omittingEmptySubsequences: false
             )
             .contains { segment in
-                let decoded = segment
+                let decoded = String(decoding: segment, as: UTF8.self)
                     .lowercased()
                     .replacingOccurrences(
                         of: "%2e",
