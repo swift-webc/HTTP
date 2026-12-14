@@ -4,7 +4,7 @@ import TestFlows
 
 // Security scan 2026-12-12: F17/F35 (chunked decoding quadratic), F18/F28 (request
 // target bytes, dot segments behind combining marks), log-injection (raw wire text in
-// error descriptions). plans/code/depaix/libraries/issues/security/2026-12-12-*.md
+// error descriptions), F14 (PKL rendering escapes only `"`). plans/code/depaix/libraries/issues/security/2026-12-12-*.md
 
 private func chunkedBody(
     chunks: Int
@@ -207,6 +207,39 @@ extension HTTPFlowSuite {
                     "error.escaped: \(description.debugDescription)"
                 )
             }
+        }
+
+        Step("PKL rendering keeps data inside its literal (F14)") {
+            let response = try HTTPResponse.pkl(
+                [
+                    "note": .string("x\\\"\nisAdmin = true //"),
+                    "expr": .string("\\(1 + 1) and \u{1B}[2K\u{2028}"),
+                    "two words": .string("k"),
+                    "class": .int(1),
+                    "ratio": .double(.nan),
+                ]
+            )
+
+            let lines = response.body.split(separator: "\n", omittingEmptySubsequences: false)
+
+            try Expect.equal(lines.count, 7, "pkl.one-line-per-entry: \(response.body.debugDescription)")
+
+            try Expect.true(
+                response.body.contains(#"note = "x\\\"\nisAdmin = true //""#),
+                "pkl.string-escaped: \(response.body.debugDescription)"
+            )
+
+            try Expect.true(
+                response.body.contains(#"expr = "\\(1 + 1) and \u{1B}[2K\u{2028}""#),
+                "pkl.interpolation-escaped: \(response.body.debugDescription)"
+            )
+
+            try Expect.true(
+                response.body.contains(#"["two words"] = "k""#)
+                    && response.body.contains(#"["class"] = 1"#)
+                    && response.body.contains("ratio = NaN"),
+                "pkl.keys-quoted: \(response.body.debugDescription)"
+            )
         }
     }
 }
