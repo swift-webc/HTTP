@@ -19,6 +19,7 @@ let package = Package(
         .package(url: "https://github.com/swift-langs/Parsers.git", branch: "master"),
         .package(url: "https://github.com/swift-langs/Parsing.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Path.git", branch: "master"),
+        .package(url: "https://github.com/swift-lco/URI.git", branch: "master"),
     ],
     targets: [
         .target(
@@ -28,6 +29,7 @@ let package = Package(
                 .product(name: "Parsers", package: "Parsers"),
                 .product(name: "Parsing", package: "Parsing"),
                 .product(name: "Path", package: "Path"),
+                .product(name: "URI", package: "URI"),
             ]
         ),
     ]

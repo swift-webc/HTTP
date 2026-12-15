@@ -1,3 +1,5 @@
+import URI
+
 public struct HTTPPath:
     Sendable,
     Equatable,
@@ -14,5 +16,17 @@ public struct HTTPPath:
 
     public var description: String {
         raw
+    }
+}
+
+public extension HTTPPath {
+    /// The path as RFC 3986 grammar reads it. Requests keep the wire text, which
+    /// may hold characters browsers send unencoded (`|`, `[`, `{`); those throw here.
+    var uri: URI.Path {
+        get throws(URIError) {
+            try URI.Path(
+                raw
+            )
+        }
     }
 }

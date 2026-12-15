@@ -271,6 +271,9 @@ extension HTTPFlowSuite {
                 "http:///path",
                 "http://api.example.com/a/../b",
                 "/path#fragment",
+                "http://api.example.com:99999/",
+                "http://api.exa|mple.com/",
+                "http://[::1/",
             ] {
                 try Expect.throwsError(
                     "hardening.absolute.rejects \(target)"
@@ -284,6 +287,52 @@ extension HTTPFlowSuite {
                         )
                     )
                 }
+            }
+
+            let literal = try HTTPRequest(
+                parsing: httpRawMessage(
+                    headLines: [
+                        "GET http://[::1]:8080/v1 HTTP/1.1",
+                        "Host: ignored.example.com",
+                    ]
+                )
+            )
+
+            try Expect.equal(
+                literal.header(
+                    "Host"
+                ),
+                "[::1]:8080",
+                "hardening.absolute.ip-literal-host"
+            )
+        }
+
+        Step("origin-form targets keep characters browsers send unencoded; uri reads them strictly") {
+            let request = try HTTPRequest(
+                parsing: httpRawMessage(
+                    headLines: [
+                        "GET /search?ids[]=1&q=a|b HTTP/1.1",
+                        "Host: api.example.com",
+                    ]
+                )
+            )
+
+            try Expect.equal(
+                request.query?.raw,
+                "ids[]=1&q=a|b",
+                "hardening.lenient.query"
+            )
+
+            try Expect.equal(
+                try request.path.uri.raw,
+                "/search",
+                "hardening.lenient.path-uri"
+            )
+
+            try Expect.throwsError(
+                "hardening.lenient.query-uri-strict"
+            ) {
+                _ = try request.query?.uri
             }
         }
 

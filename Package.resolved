@@ -1,5 +1,5 @@
 {
-  "originHash" : "50457f49bfd50e15d409c8e206a565fa8e7a6a95b0bc0dbf80c5c9c9674998ac",
+  "originHash" : "02d7277dfe485a1fa953e402ad45d0c77f63d5c0c07464350f70bac72aaf4e68",
   "pins" : [
     {
       "identity" : "atomos",
@@ -161,6 +161,15 @@
       "state" : {
         "branch" : "master",
         "revision" : "d1be9960bcc6e09d39a6ce9a128683c684c30122"
+      }
+    },
+    {
+      "identity" : "uri",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-lco/URI.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "a413eefcae70a58c0d620ee483e96fcad53b82c4"
       }
     }
   ],

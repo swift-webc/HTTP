@@ -1,4 +1,5 @@
 import Parsing
+import URI
 
 public extension HTTPGrammar {
     struct RequestTarget: Parser {
@@ -157,29 +158,11 @@ public extension HTTPGrammar {
                 return .authority
             }
 
-            /// `scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )` (RFC 3986 §3.1).
+            /// RFC 3986 §3.1, as `URI.Scheme` reads it.
             private static func isScheme(
                 _ value: Substring
             ) -> Bool {
-                func isLetter(
-                    _ scalar: Unicode.Scalar
-                ) -> Bool {
-                    ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar)
-                }
-
-                guard let first = value.unicodeScalars.first,
-                      isLetter(first)
-                else {
-                    return false
-                }
-
-                return value.unicodeScalars.allSatisfy {
-                    isLetter($0)
-                        || ("0"..."9").contains($0)
-                        || $0 == "+"
-                        || $0 == "-"
-                        || $0 == "."
-                }
+                (try? URI.Scheme(String(value))) != nil
             }
         }
 

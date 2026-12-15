@@ -1,4 +1,5 @@
 import Foundation
+import URI
 
 public extension HTTPRequest {
     /// A validated request head: everything a server needs before reading content.
@@ -332,12 +333,11 @@ public extension HTTPRequest {
                     throw invalid()
                 }
 
-                // userinfo is deprecated in http(s) URIs (RFC 9110 §4.2.4).
-                guard !targetAuthority.isEmpty,
-                      !targetAuthority.contains("@"),
-                      targetAuthority.unicodeScalars.allSatisfy({
-                          $0.value > 0x20 && $0.value < 0x7F
-                      })
+                // RFC 3986 §3.2 authority with a host; userinfo is deprecated
+                // in http(s) URIs (RFC 9110 §4.2.4).
+                guard let parsed = try? URI.Authority(targetAuthority),
+                      parsed.userInfo == nil,
+                      !parsed.host.isEmpty
                 else {
                     throw invalid()
                 }
