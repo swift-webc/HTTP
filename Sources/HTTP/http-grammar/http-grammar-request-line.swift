@@ -4,37 +4,16 @@ public extension HTTPGrammar {
     struct RequestLine: Parser {
         public struct Output: Sendable, Equatable {
             public let method: String
-            public let requestTarget: HTTPGrammar.RequestTarget.Output
+            public let target: String
             public let version: String
-
-            public var target: String {
-                requestTarget.raw
-            }
-
-            // Previous request-target representation:
-            // public let target: String
 
             public init(
                 method: String,
                 target: String,
                 version: String
             ) {
-                self.init(
-                    method: method,
-                    requestTarget: HTTPGrammar.RequestTarget.Output(
-                        raw: target
-                    ),
-                    version: version
-                )
-            }
-
-            public init(
-                method: String,
-                requestTarget: HTTPGrammar.RequestTarget.Output,
-                version: String
-            ) {
                 self.method = method
-                self.requestTarget = requestTarget
+                self.target = target
                 self.version = version
             }
         }
@@ -102,14 +81,14 @@ public extension HTTPGrammar {
                     let (
                         (
                             method,
-                            requestTarget
+                            target
                         ),
                         version
                     ) = parsed
 
                     return Output(
                         method: method,
-                        requestTarget: requestTarget,
+                        target: target,
                         version: version
                     )
                 }

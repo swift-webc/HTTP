@@ -9,8 +9,8 @@ private func resolved(
 ) -> String? {
     HTTPRequest(
         method: .get,
-        path: "/",
-        headers: headers
+        path: .root,
+        headers: HTTPHeaders(headers)
     )
     .resolvingClient(
         peer: peer,
@@ -33,9 +33,9 @@ extension HTTPFlowSuite {
         ]
     ) {
         Step("a request that did not come through a server has no client IP") {
-            let request = HTTPRequest(
+            let request = try HTTPRequest(
                 method: .get,
-                path: "/",
+                target: "/",
                 headers: [
                     "X-Forwarded-For": "203.0.113.10"
                 ]
@@ -218,9 +218,9 @@ extension HTTPFlowSuite {
         }
 
         Step("parseClientIP validates the resolved address") {
-            let request = HTTPRequest(
+            let request = try HTTPRequest(
                 method: .get,
-                path: "/"
+                target: "/"
             )
             .resolvingClient(
                 peer: "127.0.0.1",

@@ -36,7 +36,7 @@ public struct HTTPRequestTargetPolicy: Sendable, Hashable, Equatable {
     )
 
     public func validate(
-        _ target: HTTPGrammar.RequestTarget.Output
+        _ target: HTTPRequestTarget
     ) throws {
         guard target.raw.utf8.count <= maximumBytes else {
             throw HTTPValidationError.requestTargetTooLong(
@@ -73,8 +73,8 @@ public struct HTTPRequestTargetPolicy: Sendable, Hashable, Equatable {
         _ target: String
     ) throws {
         try validate(
-            HTTPGrammar.RequestTarget.Output(
-                raw: target
+            HTTPRequestTarget(
+                target
             )
         )
     }

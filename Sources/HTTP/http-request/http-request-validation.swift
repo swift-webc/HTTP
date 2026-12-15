@@ -9,7 +9,7 @@ public extension HTTPRequest {
     /// (or decoded, for `chunked`).
     struct Head: Sendable, Equatable {
         public let method: HTTPMethod
-        public let requestTarget: HTTPGrammar.RequestTarget.Output
+        public let requestTarget: HTTPRequestTarget
         public let version: String
         public let headers: HTTPHeaders
         public let framing: HTTPFraming.RequestBody
@@ -21,7 +21,7 @@ public extension HTTPRequest {
 
         public init(
             method: HTTPMethod,
-            requestTarget: HTTPGrammar.RequestTarget.Output,
+            requestTarget: HTTPRequestTarget,
             version: String,
             headers: HTTPHeaders,
             framing: HTTPFraming.RequestBody,
@@ -152,7 +152,6 @@ public extension HTTPRequest {
         ) throws -> Head {
             let requestLine = parsed.requestLine
             let methodString = requestLine.method
-            let requestTarget = requestLine.requestTarget
             let version = requestLine.version
 
             guard let method = HTTPMethod(
@@ -174,8 +173,8 @@ public extension HTTPRequest {
                 )
             }
 
-            let targetAuthority = try validateTarget(
-                requestTarget,
+            let requestTarget = try validateTarget(
+                requestLine.target,
                 method: method
             )
 
@@ -241,10 +240,10 @@ public extension HTTPRequest {
 
             // RFC 9112 §3.2.2: with an absolute-form target the authority comes from
             // the target and the received Host is replaced.
-            if let targetAuthority {
+            if case .absolute(_, let authority) = requestTarget.form {
                 headers.set(
                     HTTPConstants.hostHeader,
-                    targetAuthority
+                    authority.raw
                 )
             }
 
@@ -299,79 +298,48 @@ public extension HTTPRequest {
             )
         }
 
-        /// Validates the target for its form (RFC 9112 §3.2) and returns the
-        /// authority of an absolute-form target.
+        /// Parses the target and checks its form against the method (RFC 9112 §3.2).
         private func validateTarget(
-            _ target: HTTPGrammar.RequestTarget.Output,
+            _ raw: String,
             method: HTTPMethod
-        ) throws -> String? {
-            let raw = target.raw
-
-            func invalid() -> HTTPValidationError {
-                .invalidRequestTarget(
-                    raw
-                )
-            }
-
-            // A fragment is never part of a request target.
-            guard !raw.contains("#") else {
-                throw invalid()
-            }
-
-            var authority: String?
+        ) throws -> HTTPRequestTarget {
+            let target = try HTTPRequestTarget(
+                raw
+            )
 
             switch target.form {
             case .origin:
                 break
 
-            case .absolute(let scheme, let targetAuthority):
-                let lowercasedScheme = scheme.lowercased()
-
-                guard lowercasedScheme == "http"
-                    || lowercasedScheme == "https"
+            case .absolute(let scheme, let authority):
+                // userinfo is deprecated in http(s) URIs (RFC 9110 §4.2.4).
+                guard scheme == .http || scheme == .https,
+                      authority.userInfo == nil,
+                      !authority.host.isEmpty
                 else {
-                    throw invalid()
+                    throw HTTPValidationError.invalidRequestTarget(
+                        raw
+                    )
                 }
-
-                // RFC 3986 §3.2 authority with a host; userinfo is deprecated
-                // in http(s) URIs (RFC 9110 §4.2.4).
-                guard let parsed = try? URI.Authority(targetAuthority),
-                      parsed.userInfo == nil,
-                      !parsed.host.isEmpty
-                else {
-                    throw invalid()
-                }
-
-                authority = targetAuthority
 
             case .asterisk:
                 guard method == .options else {
-                    throw invalid()
+                    throw HTTPValidationError.invalidRequestTarget(
+                        raw
+                    )
                 }
 
-                try policies.target.validate(
-                    target
-                )
-
-                return nil
-
             case .authority:
-                throw invalid()
-            }
-
-            do {
-                try HTTPWireValidation.validateRequestTarget(
-                    target.originForm
+                throw HTTPValidationError.invalidRequestTarget(
+                    raw
                 )
-            } catch {
-                throw invalid()
             }
 
             try policies.target.validate(
                 target
             )
 
-            return authority
+            return target
         }
 
         /// RFC 9110 §10.1.1: `100-continue` is the only expectation; any other gets 417.

@@ -56,7 +56,7 @@ extension HTTPFlowSuite {
                 headers.append("Cookie", "__Host-session=one; theme=\"dark\"; broken; bad name=x")
                 headers.append("Cookie", "__Host-session=two; other=v")
 
-                let request = HTTPRequest(method: .get, path: "/", headers: headers)
+                let request = try HTTPRequest(method: .get, target: "/", headers: headers)
                 let cookies = request.cookies()
 
                 try Expect.equal(request.cookie(try HTTPCookieName("__Host-session")), "one", "cookie.first-wins")

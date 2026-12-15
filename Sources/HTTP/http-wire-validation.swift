@@ -28,14 +28,14 @@ public enum HTTPWireValidationError: Error, LocalizedError, Sendable, Equatable 
 }
 
 public enum HTTPWireValidation {
-    /// An origin-form target: starts with `/` and holds only visible ASCII
-    /// (`%x21-7E`, RFC 9112 §3.2 over RFC 3986). Control bytes (ESC, DEL, …), spaces
-    /// and raw non-ASCII are refused; non-ASCII must arrive percent-encoded.
+    /// An origin-form target as `HTTPRequestTarget` parses it: `/`, then visible
+    /// ASCII (`%x21-7E`) with no fragment. Control bytes (ESC, DEL, …), spaces and
+    /// raw non-ASCII are refused; non-ASCII must arrive percent-encoded.
     public static func validateRequestTarget(
         _ target: String
     ) throws {
-        guard target.utf8.first == UInt8(ascii: "/"),
-              target.utf8.allSatisfy({ (0x21...0x7E).contains($0) })
+        guard let parsed = try? HTTPRequestTarget(target),
+              parsed.form == .origin
         else {
             throw HTTPWireValidationError.invalidRequestTarget(target)
         }

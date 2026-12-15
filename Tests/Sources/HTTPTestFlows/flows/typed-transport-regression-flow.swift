@@ -15,9 +15,9 @@ extension HTTPFlowSuite {
         ]
     ) {
         Step("Decodable HTTPRequestable parses request body") {
-            let request = HTTPRequest(
+            let request = try HTTPRequest(
                 method: .post,
-                path: "/typed",
+                target: "/typed",
                 headers: [
                     "Content-Type": "application/json",
                 ],
@@ -47,9 +47,9 @@ extension HTTPFlowSuite {
         }
 
         Step("HTTPRequestable supports custom non-body parsing") {
-            let request = HTTPRequest(
+            let request = try HTTPRequest(
                 method: .get,
-                path: "/typed",
+                target: "/typed",
                 headers: [
                     "X-Transport-Value": "custom-value",
                 ]

@@ -222,9 +222,9 @@ extension HTTPFlowSuite {
         }
 
         Step("endpoint metadata does not alter HTTPRequestable parsing") {
-            let request = HTTPRequest(
+            let request = try HTTPRequest(
                 method: .post,
-                path: "/some-other-path",
+                target: "/some-other-path",
                 headers: [
                     "Content-Type": "application/json",
                 ],

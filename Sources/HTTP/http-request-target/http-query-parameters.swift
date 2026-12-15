@@ -152,7 +152,7 @@ public extension HTTPQuery {
                     return Output(
                         query:
                             HTTPQuery(
-                                raw: ""
+                                unchecked: ""
                             ),
                         items: []
                     )
@@ -204,7 +204,7 @@ public extension HTTPQuery {
                 return Output(
                     query:
                         HTTPQuery(
-                            raw: raw
+                            unchecked: raw
                         ),
                     items: items
                 )

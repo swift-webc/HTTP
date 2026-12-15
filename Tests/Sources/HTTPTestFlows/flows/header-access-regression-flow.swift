@@ -13,9 +13,9 @@ extension HTTPFlowSuite {
         ]
     ) {
         Step("HTTPRequest.header performs case-insensitive lookup") {
-            let request = HTTPRequest(
+            let request = try HTTPRequest(
                 method: .get,
-                path: "/",
+                target: "/",
                 headers: [
                     "Content-Type": "application/json",
                     "X-Trace-ID": "abc-123"

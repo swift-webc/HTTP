@@ -21,8 +21,8 @@ extension HTTPFlowSuite {
                 let parameters =
                     try HTTPQuery.Parameters(
                         parsing:
-                            HTTPQuery(
-                                raw: ""
+                            try HTTPQuery(
+                                ""
                             )
                     )
 
@@ -45,9 +45,8 @@ extension HTTPFlowSuite {
                 let parameters =
                     try HTTPQuery.Parameters(
                         parsing:
-                            HTTPQuery(
-                                raw:
-                                    "a=1"
+                            try HTTPQuery(
+                                "a=1"
                                     + "&a=2"
                                     + "&b=3"
                             )
@@ -96,9 +95,8 @@ extension HTTPFlowSuite {
                 let parameters =
                     try HTTPQuery.Parameters(
                         parsing:
-                            HTTPQuery(
-                                raw:
-                                    "flag"
+                            try HTTPQuery(
+                                "flag"
                                     + "&empty="
                                     + "&=value"
                             )
@@ -140,9 +138,8 @@ extension HTTPFlowSuite {
                 let parameters =
                     try HTTPQuery.Parameters(
                         parsing:
-                            HTTPQuery(
-                                raw:
-                                    "first"
+                            try HTTPQuery(
+                                "first"
                                     + "&&"
                                     + "last&"
                             )
@@ -173,8 +170,8 @@ extension HTTPFlowSuite {
                 let parameters =
                     try HTTPQuery.Parameters(
                         parsing:
-                            HTTPQuery(
-                                raw: "expression=a=b=c"
+                            try HTTPQuery(
+                                "expression=a=b=c"
                             )
                     )
 
@@ -197,9 +194,8 @@ extension HTTPFlowSuite {
                 let parameters =
                     try HTTPQuery.Parameters(
                         parsing:
-                            HTTPQuery(
-                                raw:
-                                    "q=dog%20training"
+                            try HTTPQuery(
+                                "q=dog%20training"
                                     + "&literal=a+b"
                                     + "&encoded=a%26b%3Dc"
                             )
@@ -239,8 +235,8 @@ extension HTTPFlowSuite {
                     _ =
                         try HTTPQuery.Parameters(
                             parsing:
-                                HTTPQuery(
-                                    raw: "q=%ZZ"
+                                try HTTPQuery(
+                                    "q=%ZZ"
                                 )
                         )
                 }

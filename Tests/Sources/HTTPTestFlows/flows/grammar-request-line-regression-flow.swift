@@ -48,17 +48,6 @@ extension HTTPFlowSuite {
                 "request-line.target-preserved"
             )
 
-            try Expect.equal(
-                output?.requestTarget.path.raw,
-                "/search",
-                "request-line.request-target.path"
-            )
-
-            try Expect.equal(
-                output?.requestTarget.query?.raw,
-                "q=dog%20training&page=2",
-                "request-line.request-target.query"
-            )
         }
 
         Step("request-line grammar does not apply method or version policy") {

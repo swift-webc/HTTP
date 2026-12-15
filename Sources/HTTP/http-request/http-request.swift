@@ -4,8 +4,7 @@ import Primitives
 public struct HTTPRequest: Sendable {
     public let method: HTTPMethod
 
-    private let requestTarget:
-        HTTPGrammar.RequestTarget.Output
+    public let requestTarget: HTTPRequestTarget
 
     public var target: String {
         requestTarget.raw
@@ -43,21 +42,8 @@ public struct HTTPRequest: Sendable {
 
     public init(
         method: HTTPMethod,
-        path: String,
-        headers: [String: String],
-        body: String = ""
-    ) {
-        self.init(
-            method: method,
-            path: path,
-            headers: HTTPHeaders(headers),
-            body: body
-        )
-    }
-
-    public init(
-        method: HTTPMethod,
-        path: String,
+        path: HTTPPath,
+        query: HTTPQuery? = nil,
         headers: HTTPHeaders = HTTPHeaders(),
         body: String = "",
         version: String = HTTPConstants.httpVersion
@@ -65,6 +51,7 @@ public struct HTTPRequest: Sendable {
         self.init(
             method: method,
             path: path,
+            query: query,
             headers: headers,
             bodyData: Data(
                 body.utf8
@@ -75,15 +62,70 @@ public struct HTTPRequest: Sendable {
 
     public init(
         method: HTTPMethod,
-        path: String,
+        path: HTTPPath,
+        query: HTTPQuery? = nil,
         headers: HTTPHeaders = HTTPHeaders(),
         bodyData: Data,
         version: String = HTTPConstants.httpVersion
     ) {
         self.init(
             method: method,
-            requestTarget: HTTPGrammar.RequestTarget.Output(
-                raw: path
+            requestTarget: HTTPRequestTarget(
+                path: path,
+                query: query
+            ),
+            headers: headers,
+            bodyData: bodyData,
+            version: version
+        )
+    }
+
+    /// A request for a target as written on the request line (`/a?b`).
+    public init(
+        method: HTTPMethod,
+        target: String,
+        headers: [String: String],
+        body: String = ""
+    ) throws(HTTPValidationError) {
+        try self.init(
+            method: method,
+            target: target,
+            headers: HTTPHeaders(headers),
+            body: body
+        )
+    }
+
+    /// A request for a target as written on the request line (`/a?b`).
+    public init(
+        method: HTTPMethod,
+        target: String,
+        headers: HTTPHeaders = HTTPHeaders(),
+        body: String = "",
+        version: String = HTTPConstants.httpVersion
+    ) throws(HTTPValidationError) {
+        try self.init(
+            method: method,
+            target: target,
+            headers: headers,
+            bodyData: Data(
+                body.utf8
+            ),
+            version: version
+        )
+    }
+
+    /// A request for a target as written on the request line (`/a?b`).
+    public init(
+        method: HTTPMethod,
+        target: String,
+        headers: HTTPHeaders = HTTPHeaders(),
+        bodyData: Data,
+        version: String = HTTPConstants.httpVersion
+    ) throws(HTTPValidationError) {
+        self.init(
+            method: method,
+            requestTarget: try HTTPRequestTarget(
+                target
             ),
             headers: headers,
             bodyData: bodyData,
@@ -93,7 +135,7 @@ public struct HTTPRequest: Sendable {
 
     public init(
         method: HTTPMethod,
-        requestTarget: HTTPGrammar.RequestTarget.Output,
+        requestTarget: HTTPRequestTarget,
         headers: HTTPHeaders = HTTPHeaders(),
         bodyData: Data,
         version: String = HTTPConstants.httpVersion

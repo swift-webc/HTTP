@@ -62,9 +62,9 @@ extension HTTPFlowSuite {
         }
 
         Step("programmatic request retains target while exposing routing path and query") {
-            let request = HTTPRequest(
+            let request = try HTTPRequest(
                 method: .get,
-                path:
+                target:
                     "/webhook"
                     + "?hub.mode=subscribe"
                     + "&hub.challenge=abc123"
@@ -453,16 +453,35 @@ extension HTTPFlowSuite {
             )
         }
 
-        Step("programmatic request construction remains independent of wire validation") {
+        Step("programmatic requests parse their target like received ones") {
+            try Expect.throwsError(
+                "request-model-parsing.programmatic.rejects-non-target"
+            ) {
+                _ = try HTTPRequest(
+                    method: .get,
+                    target: "/programmatic value"
+                )
+            }
+
             let request = HTTPRequest(
                 method: .get,
-                path: "programmatic-value"
+                path: try HTTPPath("/a|b"),
+                query: try HTTPQuery("ids[]=1")
             )
 
             try Expect.equal(
-                request.path.raw,
-                "programmatic-value",
-                "request-model-parsing.programmatic.path"
+                request.target,
+                "/a|b?ids[]=1",
+                "request-model-parsing.programmatic.typed-target"
+            )
+
+            try Expect.equal(
+                HTTPRequest(
+                    method: .get,
+                    path: .empty
+                ).path.raw,
+                "/",
+                "request-model-parsing.programmatic.empty-path-is-root"
             )
         }
     }
