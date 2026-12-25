@@ -3,7 +3,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpRequestParserRegressionFlow = TestFlow(
+    static let httpRequestParserRegressionFlow = Test(
         "http.request-parser.regression",
         title: "HTTPRequestParser preserves ordinary request parsing behavior",
         tags: [

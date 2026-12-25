@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpResponseConstructorRegressionFlow = TestFlow(
+    static let httpResponseConstructorRegressionFlow = Test(
         "http.response-constructors.regression",
         title: "HTTPResponse constructors preserve content type and status behavior",
         tags: [

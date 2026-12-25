@@ -20,7 +20,7 @@ private func resolved(
 }
 
 extension HTTPFlowSuite {
-    static let httpClientIPRegressionFlow = TestFlow(
+    static let httpClientIPRegressionFlow = Test(
         "http.client-ip.regression",
         title: "Client IP resolves from the socket peer through trusted proxies",
         tags: [

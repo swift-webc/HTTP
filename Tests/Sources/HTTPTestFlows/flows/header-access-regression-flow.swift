@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpHeaderAccessRegressionFlow = TestFlow(
+    static let httpHeaderAccessRegressionFlow = Test(
         "http.header-access.regression",
         title: "HTTP request and response header access remains case-insensitive",
         tags: [

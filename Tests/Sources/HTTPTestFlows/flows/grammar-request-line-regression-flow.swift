@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpRequestLineGrammarRegressionFlow = TestFlow(
+    static let httpRequestLineGrammarRegressionFlow = Test(
         "http.grammar.request-line.regression",
         title: "HTTPGrammar.RequestLine parses request-line syntax without applying HTTP policy",
         tags: [

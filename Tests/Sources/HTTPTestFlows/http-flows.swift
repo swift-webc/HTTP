@@ -1,9 +1,7 @@
 import TestFlows
 
-enum HTTPFlowSuite: TestFlowRegistry {
-    static let title = "HTTP Test Flows"
-
-    static let flows: [TestFlow] = [
+enum HTTPFlowSuite {
+    static let suite = TestSuite("http", title: "HTTP Test Flows", tests: [
         httpCookieRegressionFlow,
         httpProtocolBaselineRegressionFlow,
         httpProtocolHardeningRegressionFlow,
@@ -27,5 +25,5 @@ enum HTTPFlowSuite: TestFlowRegistry {
         httpMethodStatusRegressionFlow,
         httpQueryMethodSemanticsRegressionFlow,
         httpSecurityScanRegressionFlow
-    ]
+    ])
 }

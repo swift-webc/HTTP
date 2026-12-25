@@ -3,7 +3,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpResponseBuilderRegressionFlow = TestFlow(
+    static let httpResponseBuilderRegressionFlow = Test(
         "http.response-builder.regression",
         title: "HTTPResponseBuilder preserves ordinary wire serialization behavior",
         tags: [

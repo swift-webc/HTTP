@@ -3,7 +3,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpFramingRegressionFlow = TestFlow(
+    static let httpFramingRegressionFlow = Test(
         "http.framing.regression",
         title: "HTTP/1.1 response framing and chunked decoding remain explicit and incremental",
         tags: [

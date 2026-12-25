@@ -3,8 +3,8 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static var httpCookieRegressionFlow: TestFlow {
-        TestFlow(
+    static var httpCookieRegressionFlow: Test {
+        Test(
             "http-cookies",
             tags: ["http", "cookie"]
         ) {

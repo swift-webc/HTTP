@@ -61,7 +61,7 @@ private func seconds(
 }
 
 extension HTTPFlowSuite {
-    static let httpSecurityScanRegressionFlow = TestFlow(
+    static let httpSecurityScanRegressionFlow = Test(
         "http.security-scan.regression",
         title: "Chunked decoding is linear; request targets are visible ASCII; errors do not carry raw wire text",
         tags: [

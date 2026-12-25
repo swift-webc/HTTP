@@ -3,7 +3,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpResponseFramingRegressionFlow = TestFlow(
+    static let httpResponseFramingRegressionFlow = Test(
         "http.response-framing.regression",
         title: "Response builder frames bodyless responses by method and status",
         tags: [

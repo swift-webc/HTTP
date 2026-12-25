@@ -3,7 +3,7 @@ import TestFlows
 
 extension HTTPFlowSuite {
     static let httpQueryParametersRegressionFlow =
-        TestFlow(
+        Test(
             "http.query-parameters.regression",
             title:
                 "HTTPQuery.Parameters parses parameter syntax without applying endpoint policy",

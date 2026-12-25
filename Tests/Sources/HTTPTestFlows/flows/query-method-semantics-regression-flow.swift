@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpQueryMethodSemanticsRegressionFlow = TestFlow(
+    static let httpQueryMethodSemanticsRegressionFlow = Test(
         "http.query-method-semantics.regression",
         title: "QUERY fields and generic request semantics follow RFC 10008",
         tags: [

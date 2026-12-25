@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpResponseModelParsingRegressionFlow = TestFlow(
+    static let httpResponseModelParsingRegressionFlow = Test(
         "http.response-model-parsing.regression",
         title: "HTTPResponse model-owned parsing separates retained syntax from acceptance while preserving legacy behavior",
         tags: [

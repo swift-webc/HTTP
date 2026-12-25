@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpProtocolBaselineRegressionFlow = TestFlow(
+    static let httpProtocolBaselineRegressionFlow = Test(
         "http.protocol-baseline.regression",
         title: "HTTP protocol grammar, framing boundaries, and duplicate header semantics remain stable",
         tags: [

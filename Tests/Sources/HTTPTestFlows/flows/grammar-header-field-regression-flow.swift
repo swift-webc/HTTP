@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpHeaderFieldGrammarRegressionFlow = TestFlow(
+    static let httpHeaderFieldGrammarRegressionFlow = Test(
         "http.grammar.header-field.regression",
         title: "HTTPGrammar.HeaderField retains header syntax without applying HTTP policy",
         tags: [

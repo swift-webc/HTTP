@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpStatusLineGrammarRegressionFlow = TestFlow(
+    static let httpStatusLineGrammarRegressionFlow = Test(
         "http.grammar.status-line.regression",
         title: "HTTPGrammar.StatusLine retains response syntax without applying HTTP policy",
         tags: [

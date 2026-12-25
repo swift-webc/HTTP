@@ -3,7 +3,7 @@ import URI
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpRequestTargetGrammarRegressionFlow = TestFlow(
+    static let httpRequestTargetGrammarRegressionFlow = Test(
         "http.grammar.request-target.regression",
         title: "HTTPRequestTarget parses request-target structure without applying HTTP policy",
         tags: [

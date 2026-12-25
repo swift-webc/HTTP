@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpMethodStatusRegressionFlow = TestFlow(
+    static let httpMethodStatusRegressionFlow = Test(
         "http.method-status.regression",
         title: "HTTP method semantics and canonical status resolution remain stable",
         tags: [

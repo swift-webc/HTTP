@@ -3,7 +3,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpProtocolHardeningRegressionFlow = TestFlow(
+    static let httpProtocolHardeningRegressionFlow = Test(
         "http.protocol-hardening.regression",
         title: "Request framing, chunk lines, target forms and expectations follow RFC 9110/9112",
         tags: [

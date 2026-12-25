@@ -3,7 +3,7 @@ import TestFlows
 import Path
 
 extension HTTPFlowSuite {
-    static let httpEndpointContractRegressionFlow = TestFlow(
+    static let httpEndpointContractRegressionFlow = Test(
         "http.endpoint-contract.regression",
         title: "HTTP endpoint contracts preserve path construction and request transport semantics",
         tags: [

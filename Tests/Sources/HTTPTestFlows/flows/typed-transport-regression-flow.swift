@@ -2,7 +2,7 @@ import HTTP
 import TestFlows
 
 extension HTTPFlowSuite {
-    static let httpTypedTransportRegressionFlow = TestFlow(
+    static let httpTypedTransportRegressionFlow = Test(
         "http.typed-transport.regression",
         title: "Typed HTTP request and response models preserve transport behavior",
         tags: [
